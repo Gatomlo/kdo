@@ -228,12 +228,12 @@ function itemCard(i, d) {
   let quick = '';
   if (g && !i.received && g.status !== 'bought') {
     if (i.groupGift) quick = ib('participate-sheet', i.id, '💶', mine.length ? 'Ma part' : 'Participer', '', 'primary');
-    else if (g.available > 0) quick = ib('reserve', i.id, '🎁', 'Je réserve', '', 'primary') + ib('reserve', i.id, '✅', 'Déjà acheté', 'data-bought="1"');
+    else if (g.available > 0) quick = ib('reserve', i.id, '🔖', 'Je réserve', '', 'primary') + ib('reserve', i.id, '🎁', 'Déjà acheté', 'data-bought="1"');
   }
   // Ma réservation pas encore achetée : « acheté » en un toucher sur la ligne.
   const toBuy = !i.groupGift && !i.received && mine.find((r) => r.status === 'reserved');
   const back = !i.groupGift && !i.received && !toBuy && mine.find((r) => r.status === 'bought');
-  if (toBuy) quick += ib('res-status', toBuy.id, '✅', 'Marquer acheté', 'data-v="bought"', 'primary');
+  if (toBuy) quick += ib('res-status', toBuy.id, '🎁', 'Marquer acheté', 'data-v="bought"', 'primary');
   else if (back) quick += ib('res-status', back.id, '↩️', 'Pas encore acheté', 'data-v="reserved"');
   const own = toBuy || back;
   if (own) quick += ib('res-cancel', own.id, '✕', 'Annuler ma réservation');
@@ -279,7 +279,7 @@ function itemSheet(i, d) {
         const canBuy = r.amount == null || r.isCarrier || d.canManageGifts;
         const acts = can ? [
           r.amount != null && !r.isCarrier ? ib('res-carrier', r.id, '🛍️', 'Je porte l’achat') : '',
-          canBuy ? (r.status === 'bought' ? ib('res-status', r.id, '↩️', 'Pas encore acheté', 'data-v="reserved"') : ib('res-status', r.id, '✅', 'Marquer acheté', 'data-v="bought"')) : '',
+          canBuy ? (r.status === 'bought' ? ib('res-status', r.id, '↩️', 'Pas encore acheté', 'data-v="reserved"') : ib('res-status', r.id, '🎁', 'Marquer acheté', 'data-v="bought"')) : '',
           d.canManageGifts && !r.mine ? ib('res-reassign-sheet', r.id, '👤', 'Réattribuer') : '',
           ib('res-cancel', r.id, '✕', r.amount != null ? 'Retirer ma part' : 'Annuler'),
         ].join('') : '';
@@ -298,7 +298,7 @@ function itemSheet(i, d) {
           <div class="chips" role="group" aria-label="Montant">${amounts.map(([v, l]) => `<button type="button" class="chip" data-a="amt" data-v="${eurInput(v)}" aria-pressed="false">${l}</button>`).join('')}</div>
           <div class="row"><input name="amount" inputmode="decimal" required placeholder="Ma part (€)" aria-label="Ma participation en euros" value="${part ? esc(eurInput(part.amount)) : ''}" class="grow">
           <button class="btn main">${part ? 'Modifier ma part' : 'Participer'}</button></div>${asSelect()}</form>`;
-      } else if (g.available > 0) foot = `<div class="row"><button class="btn main sm grow" data-a="reserve" data-id="${i.id}">🎁 ${mine.length ? 'Un de plus' : 'Je réserve'}</button><button class="btn ghost sm grow" data-a="reserve" data-bought="1" data-id="${i.id}">✅ Déjà acheté</button></div>`;
+      } else if (g.available > 0) foot = `<div class="row"><button class="btn main sm grow" data-a="reserve" data-id="${i.id}">🔖 ${mine.length ? 'Un de plus' : 'Je réserve'}</button><button class="btn ghost sm grow" data-a="reserve" data-bought="1" data-id="${i.id}">🎁 Déjà acheté</button></div>`;
     }
   }
   if (d.canEdit) foot += `<div class="row"><a class="btn ghost grow" href="#/listes/${d.list.id}/article/${i.id}">✏️ Modifier</a><button class="btn ghost" data-a="item-menu" data-id="${i.id}" aria-label="Autres actions">⋯</button></div>`;
@@ -338,7 +338,7 @@ on('click', 'reserve', async (el) => {
     if (await attempt(() => post(`items/${i.id}/reserve`, { quantity: 1, bought }))) { toast(`« ${i.title} » ${bought ? 'acheté' : 'réservé'}`); reload(); }
     return;
   }
-  sub(`<h3>${bought ? '✅' : '🎁'} ${esc(i.title)}</h3><form class="stack" data-f="reserve" data-id="${i.id}"><input type="hidden" name="bought" value="${bought ? 1 : ''}">
+  sub(`<h3>${bought ? '🎁' : '🔖'} ${esc(i.title)}</h3><form class="stack" data-f="reserve" data-id="${i.id}"><input type="hidden" name="bought" value="${bought ? 1 : ''}">
     ${i.gifts.available > 1 ? `<label>Combien ?<select name="quantity">${Array.from({ length: i.gifts.available }, (_, k) => `<option>${k + 1}</option>`).join('')}</select></label>` : ''}${asSelect()}
     <div class="row end"><button type="button" class="btn ghost" data-a="close-sheet">Annuler</button><button class="btn main">Je réserve</button></div></form>`);
 });
