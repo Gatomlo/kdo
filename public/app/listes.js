@@ -228,7 +228,7 @@ function itemCard(i, d) {
   let quick = '';
   if (g && !i.received && g.status !== 'bought') {
     if (i.groupGift) quick = ib('participate-sheet', i.id, '💶', mine.length ? 'Ma part' : 'Participer', '', 'primary');
-    else if (g.available > 0) quick = ib('reserve', i.id, '🎁', 'Je réserve', '', 'primary');
+    else if (g.available > 0) quick = ib('reserve', i.id, '🎁', 'Je réserve', '', 'primary') + ib('reserve', i.id, '✅', 'Déjà acheté', 'data-bought="1"');
   }
   // Ma réservation pas encore achetée : « acheté » en un toucher sur la ligne.
   const toBuy = !i.groupGift && !i.received && mine.find((r) => r.status === 'reserved');
