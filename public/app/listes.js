@@ -235,6 +235,8 @@ function itemCard(i, d) {
   const back = !i.groupGift && !i.received && !toBuy && mine.find((r) => r.status === 'bought');
   if (toBuy) quick += ib('res-status', toBuy.id, '✅', 'Marquer acheté', 'data-v="bought"', 'primary');
   else if (back) quick += ib('res-status', back.id, '↩️', 'Pas encore acheté', 'data-v="reserved"');
+  const own = toBuy || back;
+  if (own) quick += ib('res-cancel', own.id, '✕', 'Annuler ma réservation');
   if (d.canEdit) quick += ib('item-menu', i.id, '⋯', 'Actions');
   const status = i.received ? '<span class="dot dot-buy" title="Reçu">🎉</span>'
     : g && g.status !== 'free' ? `<span class="dot ${DOT[g.status][0]}" title="${DOT[g.status][1]}" aria-label="${DOT[g.status][1]}"></span>` : '';
