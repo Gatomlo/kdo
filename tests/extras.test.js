@@ -100,10 +100,15 @@ test('après la fête : reçu, report des articles non reçus, archivage', async
   assert.equal((await f.thomas.patch(`/api/items/${a}/received`, { received: true })).status, 403, 'un offrant ne marque pas reçu');
   assert.equal((await f.lea.patch(`/api/items/${a}/received`, { received: true })).status, 200);
   assert.equal((await f.lea.get(`/api/lists/${lid}`)).data.items.find((i) => i.id === a).received, true);
+  const gantsId = (await f.thomas.get(`/api/lists/${lid}`)).data.items.find((i) => i.title === 'Gants').id;
+  await f.thomas.post(`/api/items/${gantsId}/reserve`, { bought: true });
   const r = await f.lea.post(`/api/lists/${lid}/carry`, { title: 'Mes envies 2027' });
   assert.equal(r.data.moved, 1);
   const next = (await f.lea.get(`/api/lists/${r.data.id}`)).data;
   assert.deepEqual(next.items.map((i) => i.title), ['Gants']);
+  const moved = (await f.thomas.get(`/api/lists/${r.data.id}`)).data.items[0];
+  assert.equal(moved.gifts.reservations.length, 1, 'réservation reportée');
+  assert.equal(moved.gifts.reservations[0].status, 'bought');
   assert.equal(next.categories[0].name, cats[2].name, 'catégorie reprise');
   assert.equal((await f.lea.get(`/api/lists/${lid}`)).data.list.archived, true);
   // Vers une liste d'un autre destinataire : refusé.
