@@ -230,9 +230,14 @@ function itemCard(i, d) {
     if (i.groupGift) quick = ib('participate-sheet', i.id, '💶', mine.length ? 'Ma part' : 'Participer', '', 'primary');
     else if (g.available > 0) quick = ib('reserve', i.id, '🎁', 'Je réserve', '', 'primary');
   }
+  // Ma réservation pas encore achetée : « acheté » en un toucher sur la ligne.
+  const toBuy = !i.groupGift && !i.received && mine.find((r) => r.status === 'reserved');
+  const back = !i.groupGift && !i.received && !toBuy && mine.find((r) => r.status === 'bought');
+  if (toBuy) quick += ib('res-status', toBuy.id, '✅', 'Marquer acheté', 'data-v="bought"', 'primary');
+  else if (back) quick += ib('res-status', back.id, '↩️', 'Pas encore acheté', 'data-v="reserved"');
   if (d.canEdit) quick += ib('item-menu', i.id, '⋯', 'Actions');
   const status = i.received ? '<span class="dot dot-buy" title="Reçu">🎉</span>'
-    : g ? `<span class="dot ${DOT[g.status][0]}" title="${DOT[g.status][1]}" aria-label="${DOT[g.status][1]}"></span>` : '';
+    : g && g.status !== 'free' ? `<span class="dot ${DOT[g.status][0]}" title="${DOT[g.status][1]}" aria-label="${DOT[g.status][1]}"></span>` : '';
   const meta = [
     `<span class="stars" title="Priorité ${i.priority}/3">${stars(i.priority)}</span>`,
     i.price != null ? `<span class="price">${eur(i.price)}</span>` : '',
@@ -291,7 +296,7 @@ function itemSheet(i, d) {
           <div class="chips" role="group" aria-label="Montant">${amounts.map(([v, l]) => `<button type="button" class="chip" data-a="amt" data-v="${eurInput(v)}" aria-pressed="false">${l}</button>`).join('')}</div>
           <div class="row"><input name="amount" inputmode="decimal" required placeholder="Ma part (€)" aria-label="Ma participation en euros" value="${part ? esc(eurInput(part.amount)) : ''}" class="grow">
           <button class="btn main">${part ? 'Modifier ma part' : 'Participer'}</button></div>${asSelect()}</form>`;
-      } else if (g.available > 0) foot = `<button class="btn main wide" data-a="reserve" data-id="${i.id}">🎁 ${mine.length ? 'J’en offre un de plus' : 'Je l’offre'}</button>`;
+      } else if (g.available > 0) foot = `<div class="row"><button class="btn main sm grow" data-a="reserve" data-id="${i.id}">🎁 ${mine.length ? 'Un de plus' : 'Je réserve'}</button><button class="btn ghost sm grow" data-a="reserve" data-bought="1" data-id="${i.id}">✅ Déjà acheté</button></div>`;
     }
   }
   if (d.canEdit) foot += `<div class="row"><a class="btn ghost grow" href="#/listes/${d.list.id}/article/${i.id}">✏️ Modifier</a><button class="btn ghost" data-a="item-menu" data-id="${i.id}" aria-label="Autres actions">⋯</button></div>`;
@@ -326,16 +331,17 @@ on('click', 'photo-zoom', (el) => sub(`<h3>${esc(el.dataset.title)}</h3><img cla
 const asSelect = () => (S.data.actors.length > 1 ? `<label>De la part de<select name="asId">${S.data.actors.map((a, k) => `<option value="${a.id}">${k ? esc(a.name) : 'moi'}</option>`).join('')}</select></label>` : '');
 on('click', 'reserve', async (el) => {
   const i = S.data.items.find((x) => x.id === Number(el.dataset.id));
+  const bought = el.dataset.bought === '1';
   if (i.gifts.available <= 1 && S.data.actors.length <= 1) {
-    if (await attempt(() => post(`items/${i.id}/reserve`, { quantity: 1 }))) { toast(`« ${i.title} » réservé`); reload(); }
+    if (await attempt(() => post(`items/${i.id}/reserve`, { quantity: 1, bought }))) { toast(`« ${i.title} » ${bought ? 'acheté' : 'réservé'}`); reload(); }
     return;
   }
-  sub(`<h3>🎁 ${esc(i.title)}</h3><form class="stack" data-f="reserve" data-id="${i.id}">
+  sub(`<h3>${bought ? '✅' : '🎁'} ${esc(i.title)}</h3><form class="stack" data-f="reserve" data-id="${i.id}"><input type="hidden" name="bought" value="${bought ? 1 : ''}">
     ${i.gifts.available > 1 ? `<label>Combien ?<select name="quantity">${Array.from({ length: i.gifts.available }, (_, k) => `<option>${k + 1}</option>`).join('')}</select></label>` : ''}${asSelect()}
     <div class="row end"><button type="button" class="btn ghost" data-a="close-sheet">Annuler</button><button class="btn main">Je réserve</button></div></form>`);
 });
 on('submit', 'reserve', async (form, f) => {
-  if (await attempt(() => post(`items/${form.dataset.id}/reserve`, { quantity: Number(f.quantity || 1), asId: f.asId ? Number(f.asId) : undefined }))) { closeSheet(); toast('Réservé !'); reload(); }
+  if (await attempt(() => post(`items/${form.dataset.id}/reserve`, { quantity: Number(f.quantity || 1), asId: f.asId ? Number(f.asId) : undefined, bought: !!f.bought }))) { closeSheet(); toast(f.bought ? 'Marqué acheté !' : 'Réservé !'); reload(); }
 });
 on('click', 'participate-sheet', (el) => {
   const i = S.data.items.find((x) => x.id === Number(el.dataset.id));
