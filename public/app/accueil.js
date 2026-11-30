@@ -21,6 +21,9 @@ function firstSteps(s) {
     ${steps.map(([d, label, href]) => (d ? `<p class="small muted">✅ <s>${label.slice(label.indexOf(' ') + 1)}</s></p>` : `<a class="link" href="${href}">${label} ›</a>`)).join('')}
     <button class="linkbtn small" data-a="steps-hide">Masquer</button></section>`;
 }
+// « À acheter » : flouté par défaut (un regard par-dessus l'épaule ne doit pas gâcher une surprise).
+let todoShown = false;
+on('click', 'todo-toggle', () => { todoShown = !todoShown; render(); });
 on('click', 'steps-hide', () => { try { localStorage.setItem('kdo-steps-hidden', '1'); } catch { /* rien */ } render(); });
 
 // Prochain evenement : compte a rebours sur fond sombre.
@@ -54,7 +57,7 @@ define('', {
       ${e.opened ? '' : '<span class="go">Ouvrir</span>'}</a>`).join('');
     const todo = d.reservations.filter((r) => r.status !== 'bought');
     const reservations = todo.length
-      ? `<div class="group">${todo.map((r) => `<a class="res-row" href="#/listes/${r.listId}">
+      ? `<div class="group${todoShown ? '' : ' blurred'}"${todoShown ? '' : ' data-a="todo-toggle" role="button" aria-label="Afficher les cadeaux à acheter"'}>${todo.map((r) => `<a class="res-row" href="#/listes/${r.listId}">
           <span class="grow"><b>${esc(r.title)}</b><span class="meta">pour ${esc(r.ownerName)} · ${esc(r.listTitle)}${r.amount != null ? ` · ma part ${eur(r.amount)}${r.isCarrier ? ' (porteur)' : ''}` : r.quantity > 1 ? ` · × ${r.quantity}` : ''}</span></span>
           <span class="pill ${r.status === 'bought' ? 'p-free' : r.amount != null ? 'p-mgr' : 'p-res'}">${r.status === 'bought' ? 'acheté' : r.amount != null ? 'commun' : 'à acheter'}</span></a>`).join('')}</div>`
       : empty(d.reservations.length ? 'Tout est acheté, bravo !' : 'Tu n’as encore rien réservé. Va voir les listes de la famille !');
@@ -74,7 +77,7 @@ define('', {
           ${mine.length ? mine.map(listCard).join('') : empty('Crée ta première liste de souhaits.')}</section>
         <section class="stack"><div class="between"><h2>Les listes de la famille</h2><a class="link" href="#/listes">Tout voir</a></div>
           ${family.length ? familyRow(family) : empty('Personne n’a encore publié de liste.')}</section>
-        <section class="stack"><div class="between"><h2>À acheter</h2><a class="link" href="#/mes-cadeaux">${todo.length ? `${todo.length} · ` : ''}Budget ›</a></div>${reservations}</section>
+        <section class="stack"><div class="between"><h2>À acheter</h2><span>${todo.length ? `<button class="linkbtn small" data-a="todo-toggle">${todoShown ? '🙈 Masquer' : '👁 Afficher'}</button> · ` : ''}<a class="link" href="#/mes-cadeaux">${todo.length ? `${todo.length} · ` : ''}Budget ›</a></span></div>${reservations}</section>
         ${later.length || !next ? `<section class="stack"><div class="between"><h2>${next ? 'Ensuite' : 'Événements à venir'}</h2><a class="link" href="#/evenements">Tout voir</a></div>
           ${later.length ? later.map(eventRow).join('') : empty('Aucun événement prévu. <a href="#/evenements/nouveau">En créer un</a>')}</section>` : ''}
         ${bdays ? `<section class="stack"><h2>🎂 Anniversaires</h2>${bdays}</section>` : ''}

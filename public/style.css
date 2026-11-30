@@ -424,3 +424,7 @@ fieldset.bare legend { padding: 0 0 10px; font-size: .9rem }
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
 [hidden] { display: none !important }
+
+/* « À acheter » flouté : on touche pour afficher */
+.group.blurred { filter: blur(7px); cursor: pointer; user-select: none }
+.group.blurred * { pointer-events: none }
