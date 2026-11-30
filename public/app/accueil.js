@@ -70,14 +70,14 @@ define('', {
         ${firstSteps(d.steps)}
         ${heroEvent(next)}
         ${envelopes ? `<section class="stack">${envelopes}</section>` : ''}
+        <section class="stack"><div class="between"><h2>Mes listes</h2><a class="link" href="#/listes/nouvelle">+ Nouvelle</a></div>
+          ${mine.length ? mine.map(listCard).join('') : empty('Crée ta première liste de souhaits.')}</section>
         <section class="stack"><div class="between"><h2>Les listes de la famille</h2><a class="link" href="#/listes">Tout voir</a></div>
           ${family.length ? familyRow(family) : empty('Personne n’a encore publié de liste.')}</section>
         <section class="stack"><div class="between"><h2>À acheter</h2><a class="link" href="#/mes-cadeaux">${todo.length ? `${todo.length} · ` : ''}Budget ›</a></div>${reservations}</section>
         ${later.length || !next ? `<section class="stack"><div class="between"><h2>${next ? 'Ensuite' : 'Événements à venir'}</h2><a class="link" href="#/evenements">Tout voir</a></div>
           ${later.length ? later.map(eventRow).join('') : empty('Aucun événement prévu. <a href="#/evenements/nouveau">En créer un</a>')}</section>` : ''}
         ${bdays ? `<section class="stack"><h2>🎂 Anniversaires</h2>${bdays}</section>` : ''}
-        <section class="stack"><div class="between"><h2>Mes listes</h2><a class="link" href="#/listes/nouvelle">+ Nouvelle</a></div>
-          ${mine.length ? mine.map(listCard).join('') : empty('Crée ta première liste de souhaits.')}</section>
         ${installCard()}
       </div>`,
     };
