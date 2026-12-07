@@ -245,10 +245,11 @@ on('click', 'push-on', async () => {
   try {
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(S.data.push.publicKey) });
-    if (await attempt(() => post('push/subscribe', { subscription: sub.toJSON() }))) { toast('Notifications activées sur cet appareil'); reload(); }
+    if (await attempt(() => post('push/subscribe', { subscription: sub.toJSON() }))) { try { localStorage.removeItem('kdo_push_off'); } catch { /* stockage indisponible */ } toast('Notifications activées sur cet appareil'); reload(); }
   } catch (e) { toast(`Activation impossible : ${e.message}`, true); }
 });
 on('click', 'push-off', async () => {
+  try { localStorage.setItem('kdo_push_off', '1'); } catch { /* stockage indisponible */ }
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
   if (sub) { await attempt(() => post('push/unsubscribe', { endpoint: sub.endpoint })); await sub.unsubscribe().catch(() => {}); }

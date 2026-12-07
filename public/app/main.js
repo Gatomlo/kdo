@@ -160,12 +160,23 @@ async function boot() {
 }
 // Notifications : a chaque ouverture, l'abonnement de l'appareil est renvoye au serveur (sans effet s'il
 // est deja connu). Le garde au fil des mises a jour et apres une restauration de la base ou un
-// abonnement supprime par erreur ; rien n'est demande a la personne.
+// abonnement supprime par erreur. Si le navigateur a PERDU l'abonnement alors que l'autorisation reste
+// accordee (ou si les cles du serveur ont change), il est recree en silence, sauf coupure volontaire
+// (« Desactiver ici », memorisee) ; rien n'est demande a la personne.
+const b64Bytes = (b64) => Uint8Array.from(atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function resyncPush() {
   try {
     if (!S.me || S.me.guest || !('PushManager' in window) || Notification.permission !== 'granted') return;
-    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-    if (sub) await post('push/subscribe', { subscription: sub.toJSON() });
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const { publicKey } = await get('push'), want = b64Bytes(publicKey);
+    const have = sub && sub.options && sub.options.applicationServerKey;
+    if (sub && have && (have.byteLength !== want.length || new Uint8Array(have).some((x, i) => x !== want[i]))) { await sub.unsubscribe(); sub = null; }
+    if (!sub) {
+      if (localStorage.getItem('kdo_push_off')) return;
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+    }
+    await post('push/subscribe', { subscription: sub.toJSON() });
   } catch { /* facultatif : sans reseau ou invite */ }
 }
 boot();
