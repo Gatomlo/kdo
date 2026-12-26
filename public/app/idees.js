@@ -1,6 +1,7 @@
 // Idees secretes pour quelqu'un : notees par la famille, invisibles de la personne.
 import { esc, on, toast, sheet, closeSheet, confirmSheet, eur, eurInput, host } from './ui.js';
 import { get, post, patch, del, attempt, uploadPhoto, linkPreview } from './api.js';
+import { cropPhoto } from './recadrage.js';
 import { S, reload } from './state.js';
 import { define } from './router.js';
 import { empty } from './cards.js';
@@ -35,6 +36,7 @@ function ideaSheet(i = {}) {
       <label>Où le trouver<input name="shop" maxlength="120" value="${esc(i.shop || '')}" placeholder="Magasin, site, marché…"></label></div>
     <div class="row wrap"><img id="idea-img" class="preview" alt="Photo de l’idée" referrerpolicy="no-referrer" ${i.image ? `src="${esc(i.image)}"` : 'hidden'}>
       <label class="btn ghost sm file">📷 Photo<input type="file" accept="image/*" data-ch="idea-photo" hidden></label>
+      <button type="button" class="btn ghost sm" data-a="idea-photo-crop" ${i.image?.startsWith('photos/') ? '' : 'hidden'}>✂️ Recadrer</button>
       <button type="button" class="btn danger-t sm" data-a="idea-photo-clear" ${i.image ? '' : 'hidden'}>Retirer</button></div>
     <input type="hidden" name="image" value="${esc(i.image || '')}">
     <label>Note<textarea name="note" maxlength="1000" placeholder="Elle en a parlé à Pâques…">${esc(i.note || '')}</textarea></label>
@@ -47,12 +49,25 @@ function ideaPhoto(src) {
   img.hidden = !src;
   if (src) img.src = src; else img.removeAttribute('src');
   document.querySelector('[data-a=idea-photo-clear]').hidden = !src;
+  document.querySelector('[data-a=idea-photo-crop]').hidden = !String(src || '').startsWith('photos/');
+}
+async function cropAndUpload(source) {
+  const u = await attempt(async () => {
+    const cropped = await cropPhoto(source);
+    return cropped ? uploadPhoto(cropped) : '';
+  });
+  if (typeof u === 'string') ideaPhoto(u);
 }
 on('click', 'idea-photo-clear', () => ideaPhoto(''));
 on('change', 'idea-photo', async (el) => {
   const file = el.files && el.files[0];
-  if (file) { const u = await attempt(() => uploadPhoto(file)); if (u) ideaPhoto(u); }
+  if (file) await cropAndUpload(file);
   el.value = '';
+});
+on('click', 'idea-photo-crop', async () => {
+  const src = document.querySelector('form[data-f=idea]').image.value;
+  const blob = await attempt(() => fetch(src).then((r) => { if (!r.ok) throw new Error('Photo introuvable.'); return r.blob(); }));
+  if (blob) await cropAndUpload(blob);
 });
 on('click', 'idea-prefill', async () => {
   const form = document.querySelector('form[data-f=idea]');

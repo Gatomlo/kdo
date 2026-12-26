@@ -4,6 +4,7 @@
 // gestionnaires : l'interface se contente d'afficher ce qu'elle recoit.
 import { esc, on, toast, sheet, closeSheet, confirmSheet, eur, eurInput, fmtDate, stars, avatar, host } from './ui.js';
 import { get, post, patch, put, del, attempt, uploadPhoto, linkPreview } from './api.js';
+import { cropPhoto } from './recadrage.js';
 import { S, reload, render, go } from './state.js';
 import { define } from './router.js';
 import { listCard, empty, linkSheet } from './cards.js';
@@ -583,6 +584,7 @@ define('listes/:id/article/:itemId', {
         <fieldset><legend>Photo</legend>
           <div class="row wrap"><img id="img-preview" class="preview" alt="Aperçu de la photo" referrerpolicy="no-referrer" ${it.image ? `src="${esc(it.image)}"` : 'hidden'}>
             <label class="btn ghost sm file">📷 ${it.image ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" data-ch="photo-file" hidden></label>
+            <button type="button" class="btn ghost sm" data-a="photo-crop" ${it.image?.startsWith('photos/') ? '' : 'hidden'}>✂️ Recadrer</button>
             <button type="button" class="btn danger-t sm" data-a="photo-clear" ${it.image ? '' : 'hidden'}>Retirer</button></div>
           <p class="small muted" id="photo-hint" hidden></p>
           <input type="hidden" name="image" value="${esc(it.image || '')}">
@@ -602,18 +604,29 @@ function setPhoto(src) {
   img.hidden = !src;
   if (src) img.src = src; else img.removeAttribute('src');
   document.querySelector('[data-a=photo-clear]').hidden = !src;
+  document.querySelector('[data-a=photo-crop]').hidden = !String(src || '').startsWith('photos/');
+}
+// Recadrage puis depot ; rien ne change si la personne annule.
+async function cropAndUpload(source) {
+  const hint = document.getElementById('photo-hint');
+  try {
+    const cropped = await cropPhoto(source);
+    if (!cropped) return;
+    hint.hidden = false;
+    hint.textContent = 'Envoi de la photo…';
+    setPhoto(await uploadPhoto(cropped));
+    hint.textContent = 'Photo prête : pense à enregistrer.';
+  } catch (e) { hint.hidden = false; hint.textContent = e.message; }
 }
 on('change', 'photo-file', async (el) => {
   const file = el.files && el.files[0];
-  if (!file) return;
-  const hint = document.getElementById('photo-hint');
-  hint.hidden = false;
-  hint.textContent = 'Envoi de la photo…';
-  try {
-    setPhoto(await uploadPhoto(file));
-    hint.textContent = 'Photo prête : pense à enregistrer.';
-  } catch (e) { hint.textContent = e.message; }
+  if (file) await cropAndUpload(file);
   el.value = '';
+});
+on('click', 'photo-crop', async () => {
+  const src = document.querySelector('form[data-f=item]').image.value;
+  const blob = await attempt(() => fetch(src).then((r) => { if (!r.ok) throw new Error('Photo introuvable.'); return r.blob(); }));
+  if (blob) await cropAndUpload(blob);
 });
 on('click', 'photo-clear', () => setPhoto(''));
 on('input', 'photo-url', (el) => { const v = el.value.trim(); if (!v || /^https?:\/\//.test(v)) setPhoto(v); });

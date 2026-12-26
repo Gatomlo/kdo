@@ -428,3 +428,17 @@ fieldset.bare legend { padding: 0 0 10px; font-size: .9rem }
 /* « À acheter » flouté : on touche pour afficher */
 .group.blurred { filter: blur(7px); cursor: pointer; user-select: none }
 .group.blurred * { pointer-events: none }
+
+/* Recadrage d'une photo (par-dessus les panneaux). */
+.crop-bg { position: fixed; inset: 0; z-index: 20; background: rgba(26, 23, 48, .7); display: flex; align-items: center; justify-content: center; padding: 12px }
+.crop { background: var(--surface); border-radius: var(--r-sm); padding: 14px; width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px }
+.crop-area { display: flex; justify-content: center }
+.crop-stage { position: relative; overflow: hidden; line-height: 0; touch-action: none; user-select: none }
+.crop-stage canvas { max-width: 100%; max-height: 60vh }
+.crop-box { position: absolute; box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); cursor: move }
+.crop-box i { position: absolute; width: 36px; height: 36px; border: 0 solid #fff }
+.crop-box i[data-h=nw] { left: 0; top: 0; border-left-width: 6px; border-top-width: 6px; cursor: nwse-resize }
+.crop-box i[data-h=ne] { right: 0; top: 0; border-right-width: 6px; border-top-width: 6px; cursor: nesw-resize }
+.crop-box i[data-h=sw] { left: 0; bottom: 0; border-left-width: 6px; border-bottom-width: 6px; cursor: nesw-resize }
+.crop-box i[data-h=se] { right: 0; bottom: 0; border-right-width: 6px; border-bottom-width: 6px; cursor: nwse-resize }
+.crop-tools [aria-pressed=true] { background: var(--ink); color: var(--surface) }
